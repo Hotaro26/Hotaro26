@@ -1,7 +1,8 @@
 
 - 17 y/o
-- building cute, practical things that make daily life easier and keep a healthy relationship with the internet
 - arch btw!
+- building cute, practical things that make daily life easier and keep a healthy relationship with the internet
+
 
 
 <div align="center">
