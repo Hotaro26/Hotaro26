@@ -313,6 +313,15 @@ def icon(x, y, path, size=20):
             f'transform="translate({x} {y}) scale({size / 24:.4f})"/>')
 
 
+def wavy_divider(x1, x2, y, amp=2.2, wavelength=18.0):
+    pts = []
+    span = int(x2 - x1)
+    for dx in range(0, span + 1, 2):
+        wy = y + amp * math.sin((dx / wavelength) * 2 * math.pi)
+        pts.append(f"{x1 + dx},{wy:.2f}")
+    return "M" + "L".join(pts)
+
+
 def cookie_path(sides, radius=16.5, amp=0.12, phase=0.0):
     steps = 72
     pts = []
@@ -363,7 +372,7 @@ def profile_card(x, y, width, user, theme):
         label(24, 65, "17 y/o · arch btw!", "body"),
         icon(width - 106, 51, link, 15),
         label(width - 24, 65, "aki101.in", "muted", "end"),
-        f'<path d="M24 82H{width - 24}" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}"/>',
+        f'<path d="{wavy_divider(24, width - 24, 82)}" fill="none" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}" stroke-width="1.3" stroke-linecap="round"/>',
     ]
     rows = (
         (CODE, "Languages", "Kotlin · Python · TypeScript"),
@@ -475,7 +484,7 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=
     if len(rows) > 1:
         previous, singer, _, _ = rows[1]
         text = fit_lines(f"{previous} · {singer}", width - 132, 14, 1)[0]
-        parts.append(f'<path d="M24 176H{width - 24}" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}"/>')
+        parts.append(f'<path d="{wavy_divider(24, width - 24, 177)}" fill="none" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}" stroke-width="1.3" stroke-linecap="round"/>')
         parts.append(label(24, 201, "Previous", "previous"))
         parts.append(label(101, 201, text, "previous-track"))
     return panel(x, y, width, 220, "Last played", parts, HEADPHONES, heading_class="music-label", theme=theme, cookie_idx=cookie_idx)
