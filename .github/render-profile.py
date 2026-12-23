@@ -5,6 +5,7 @@ from base64 import b64encode
 from collections import defaultdict
 import json
 import os
+import random
 import re
 from html import escape
 from pathlib import Path
@@ -543,10 +544,14 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
 """
 
 
+FLAVOURS = ("water", "rain", "topo", "stars", "moire", "matrix")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--github", default="Hotaro26")
     parser.add_argument("--lastfm", default="hotaro344")
+    parser.add_argument("--flavour", default="auto", choices=("auto", *FLAVOURS))
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--snake", type=Path)
     mode.add_argument("--music-only", action="store_true")
@@ -559,6 +564,9 @@ def main():
         refresh_music(args.output, tracks)
         return
 
+    flavour = random.choice(FLAVOURS) if args.flavour == "auto" else args.flavour
+    print(f"Rendering dashboard with ASCII flavour: {flavour}")
+
     stats, languages = fetch_github_data(args.github)
     artwork = track_artwork(*tracks[0])
     font_dir = args.art / "fonts"
@@ -568,7 +576,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     for theme in ("dark", "light"):
         theme_suffix = "-light" if theme == "light" else ""
-        prefix = THEMES[theme]["backdrop_prefix"]
+        prefix = f"ascii-{flavour}{theme_suffix}"
         for still in (False, True):
             motion_suffix = "-still" if still else ""
             water = args.art / f"{prefix}{motion_suffix}.webp"
