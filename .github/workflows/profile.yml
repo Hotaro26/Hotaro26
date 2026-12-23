@@ -3,7 +3,7 @@ name: Refresh profile dashboard
 on:
   schedule:
     - cron: "0 */12 * * *"
-    - cron: "7,17,27,37,47,57 * * * *"
+    - cron: "*/5 * * * *"
 
   workflow_dispatch:
 
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   generate:
     env:
-      MUSIC_ONLY: ${{ github.event.schedule == '7,17,27,37,47,57 * * * *' }}
+      MUSIC_ONLY: ${{ github.event.schedule == '*/5 * * * *' }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
