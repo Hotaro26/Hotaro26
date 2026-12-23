@@ -553,6 +553,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
 
 
 FLAVOURS = ("water", "rain", "topo", "stars", "moire", "matrix", "snow")
+FLAVOUR_WEIGHTS = (1, 2, 1, 2, 1, 1, 6)
 WAIFUS = tuple(f"waifu-{i}" for i in range(1, 12))
 
 
@@ -574,7 +575,7 @@ def main():
         refresh_music(args.output, tracks)
         return
 
-    flavour = random.choice(FLAVOURS) if args.flavour == "auto" else args.flavour
+    flavour = random.choices(FLAVOURS, weights=FLAVOUR_WEIGHTS, k=1)[0] if args.flavour == "auto" else args.flavour
     waifu = random.choice(WAIFUS) if args.waifu == "auto" else args.waifu
     print(f"Rendering dashboard with ASCII flavour: {flavour}, waifu: {waifu}")
 
