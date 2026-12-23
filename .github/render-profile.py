@@ -340,11 +340,11 @@ COOKIES = (
     cookie_path(9, 16.2, 0.09, 0.0),           # 9-sided cookie
 )
 COVER_COOKIES = (
-    cookie_path(8, 49.0, 0.14, 0.0),           # Sunny
-    cookie_path(4, 49.0, 0.12, math.pi / 4),   # 4-sided cookie
-    cookie_path(6, 49.0, 0.10, 0.0),           # 6-sided cookie
-    cookie_path(7, 49.0, 0.09, -math.pi / 14), # 7-sided cookie
-    cookie_path(9, 49.0, 0.08, 0.0),           # 9-sided cookie
+    cookie_path(8, 46.0, 0.14, 0.0),           # Sunny
+    cookie_path(4, 46.0, 0.12, math.pi / 4),   # 4-sided cookie
+    cookie_path(6, 46.0, 0.10, 0.0),           # 6-sided cookie
+    cookie_path(7, 46.0, 0.09, -math.pi / 14), # 7-sided cookie
+    cookie_path(9, 46.0, 0.08, 0.0),           # 9-sided cookie
 )
 
 
@@ -474,7 +474,7 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=
     if cover:
         parts.append(f'<defs>{t["cover_filter"]}</defs>'
                      f'<clipPath id="cover"><path d="{shape}" transform="translate({cx} {cy})"/></clipPath>'
-                     f'<image x="{cx - 50}" y="{cy - 50}" width="100" height="100" href="{cover}" clip-path="url(#cover)" filter="url(#cover-tint)"/>')
+                     f'<image x="{cx - 58}" y="{cy - 58}" width="116" height="116" preserveAspectRatio="xMidYMid slice" href="{cover}" clip-path="url(#cover)" filter="url(#cover-tint)"/>')
     else:
         parts.append(f'<path d="{shape}" transform="translate({cx} {cy})" fill="{t["disc_bg"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="34" fill="none" stroke="{t["disc_groove"]}"/>'
@@ -550,9 +550,10 @@ def existing_music_state(output):
     if not start or not end:
         return None, None, None
     group = ET.fromstring(current)
-    title_parts = [n.text for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "track" and n.text]
-    artist_parts = [n.text for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "artist" and n.text]
-    prev_node = next((n for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "previous-track" and n.text), None)
+    texts = [n for n in group.iter() if n.tag.endswith("text") and n.text]
+    title_parts = [n.text for n in texts if n.get("class") == "track"]
+    artist_parts = [n.text for n in texts if n.get("class") == "artist"]
+    prev_node = next((n for n in texts if n.get("class") == "previous-track"), None)
     title = " ".join(title_parts).rstrip("…") if title_parts else None
     artist = " ".join(artist_parts).rstrip("…") if artist_parts else None
     return title, artist, (prev_node.text if prev_node is not None else None)
