@@ -1,0 +1,60 @@
+name: Refresh profile dashboard
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+    - cron: "7,17,27,37,47,57 * * * *"
+
+  workflow_dispatch:
+
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: profile-dashboard
+
+jobs:
+  generate:
+    env:
+      MUSIC_ONLY: ${{ github.event.schedule == '7,17,27,37,47,57 * * * *' }}
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Generate snake.svg
+        if: env.MUSIC_ONLY != 'true'
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake-dark.svg?palette=github-dark
+
+      - name: Refresh Last.fm card
+        if: env.MUSIC_ONLY == 'true'
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        run: python3 .github/render-profile.py --music-only
+
+      - name: Refresh all README cards
+        if: env.MUSIC_ONLY != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+        run: python3 .github/render-profile.py --snake dist/github-snake-dark.svg
+
+      - name: Publish changed cards
+        if: github.ref_name == github.event.repository.default_branch
+        run: |
+          git add -- assets/dashboard*.svg
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Refresh profile dashboard"
+          git push origin "HEAD:$GITHUB_REF_NAME"
