@@ -305,12 +305,13 @@ def panel(x, y, width, height, title, body, symbol=None, heading_class="heading"
 
 def profile_card(x, y, width, user, theme):
     t = THEMES[theme]
+    link = "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
     globe = "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"
     phone = "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"
     parts = [
         label(width - 24, 40, f"@{user}", "muted", "end"),
         label(24, 65, "17 y/o · arch btw!", "body"),
-        icon(width - 106, 51, globe, 15),
+        icon(width - 106, 51, link, 15),
         label(width - 24, 65, "aki101.in", "muted", "end"),
         f'<path d="M24 82H{width - 24}" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}"/>',
     ]
@@ -323,7 +324,7 @@ def profile_card(x, y, width, user, theme):
         line = 107 + index * 25
         parts.append(icon(24, line - 14, symbol, 17))
         parts.append(label(50, line, key, "muted"))
-        parts.append(label(150, line, value, "profile-value"))
+        parts.append(label(160, line, value, "profile-value"))
     return panel(x, y, width, 180, "hotaro", parts, heading_class="profile-name")
 
 
