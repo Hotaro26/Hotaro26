@@ -1,9 +1,11 @@
 <p align="center">
+  <!--
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/ascii-banner-still.webp" />
     <img src="./assets/ascii-banner.webp" width="868" alt="Monochrome ASCII mist and waves." />
   </picture>
   <br />
+  -->
   <picture>
     <source media="(max-width: 700px) and (prefers-reduced-motion: reduce)" srcset="./assets/dashboard-compact-still.svg" />
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/dashboard-still.svg" />
