@@ -553,7 +553,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
 
 
 FLAVOURS = ("water", "rain", "topo", "stars", "moire", "matrix")
-WAIFUS = ("waifu-1", "waifu-2", "waifu-3")
+WAIFUS = tuple(f"waifu-{i}" for i in range(1, 11))
 
 
 def main():
