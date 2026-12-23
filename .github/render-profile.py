@@ -532,7 +532,40 @@ MUSIC_START = "<!-- Last.fm -->"
 MUSIC_END = "<!-- /Last.fm -->"
 
 
+def existing_music_state(output):
+    target = output / "dashboard.svg"
+    if not target.exists():
+        return None, None, None
+    _, start, rest = target.read_text(encoding="utf-8").partition(MUSIC_START)
+    current, end, _ = rest.partition(MUSIC_END)
+    if not start or not end:
+        return None, None, None
+    group = ET.fromstring(current)
+    title_parts = [n.text for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "track" and n.text]
+    artist_parts = [n.text for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "artist" and n.text]
+    prev_node = next((n for n in group.findall(f".//{{{SVG}}}text") if n.get("class") == "previous-track" and n.text), None)
+    title = " ".join(title_parts).rstrip("…") if title_parts else None
+    artist = " ".join(artist_parts).rstrip("…") if artist_parts else None
+    return title, artist, (prev_node.text if prev_node is not None else None)
+
+
+def with_previous_track(output, tracks):
+    if len(tracks) > 1 or not tracks:
+        return tracks
+    cur_title, cur_artist = tracks[0][0], tracks[0][1]
+    old_title, old_artist, old_prev = existing_music_state(output)
+    if old_title and old_artist and old_title != "No recent track":
+        # If the song changed, demote the old song to Previous; otherwise preserve old Previous.
+        if not cur_title.startswith(old_title) or not cur_artist.startswith(old_artist):
+            return [tracks[0], (old_title, old_artist, "", "")]
+        if old_prev and " · " in old_prev:
+            prev_title, prev_artist = old_prev.split(" · ", 1)
+            return [tracks[0], (prev_title, prev_artist, "", "")]
+    return tracks
+
+
 def refresh_music(output, tracks):
+    tracks = with_previous_track(output, tracks)
     scenes = {}
     for theme in ("dark", "light"):
         theme_suffix = "-light" if theme == "light" else ""
@@ -635,7 +668,7 @@ def main():
     parser.add_argument("--art", type=Path, default=Path("assets"))
     args = parser.parse_args()
 
-    tracks = listens_panel(args.lastfm)
+    tracks = with_previous_track(args.output, listens_panel(args.lastfm))
     if args.music_only:
         refresh_music(args.output, tracks)
         return
