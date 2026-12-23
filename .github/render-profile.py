@@ -47,6 +47,12 @@ THEMES = {
         "palette": ("#161b22", "#30363d", "#586069", "#8b949e", "#f0f6fc"),
         "lang_colors": ("#f0f6fc", "#adbac7", "#768390", "#545d68", "#cdd9e5", "#373e47"),
         "backdrop_prefix": "ascii-water",
+        "cover_filter": (
+            '<filter id="cover-tint" color-interpolation-filters="sRGB">'
+            '<feColorMatrix type="saturate" values="0.18"/>'
+            '<feColorMatrix type="matrix" values="0.85 0 0 0 0.04  0 0.92 0 0 0.06  0 0 1.12 0 0.11  0 0 0 1 0"/>'
+            '</filter>'
+        ),
     },
     "light": {
         "bg": "#f4f4f5",
@@ -77,6 +83,16 @@ THEMES = {
         "palette": ("#e4e4e7", "#a1a1aa", "#71717a", "#3f3f46", "#18181b"),
         "lang_colors": ("#18181b", "#52525b", "#71717a", "#a1a1aa", "#3f3f46", "#d4d4d8"),
         "backdrop_prefix": "ascii-water-light",
+        "cover_filter": (
+            '<filter id="cover-tint" color-interpolation-filters="sRGB">'
+            '<feColorMatrix type="saturate" values="0"/>'
+            '<feComponentTransfer>'
+            '<feFuncR type="linear" slope="1.08" intercept="-0.03"/>'
+            '<feFuncG type="linear" slope="1.08" intercept="-0.03"/>'
+            '<feFuncB type="linear" slope="1.08" intercept="-0.03"/>'
+            '</feComponentTransfer>'
+            '</filter>'
+        ),
     },
 }
 CALENDAR = "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"
@@ -447,8 +463,9 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=
                  for index, line in enumerate(artist_lines))
     shape = cover_shape or random.choice(COVER_COOKIES)
     if cover:
-        parts.append(f'<clipPath id="cover"><path d="{shape}" transform="translate({cx} {cy})"/></clipPath>'
-                     f'<image x="{cx - 50}" y="{cy - 50}" width="100" height="100" href="{cover}" clip-path="url(#cover)"/>')
+        parts.append(f'<defs>{t["cover_filter"]}</defs>'
+                     f'<clipPath id="cover"><path d="{shape}" transform="translate({cx} {cy})"/></clipPath>'
+                     f'<image x="{cx - 50}" y="{cy - 50}" width="100" height="100" href="{cover}" clip-path="url(#cover)" filter="url(#cover-tint)"/>')
     else:
         parts.append(f'<path d="{shape}" transform="translate({cx} {cy})" fill="{t["disc_bg"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="34" fill="none" stroke="{t["disc_groove"]}"/>'
