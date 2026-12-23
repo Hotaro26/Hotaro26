@@ -367,8 +367,8 @@ def panel(x, y, width, height, title, body, symbol=None, heading_class="heading"
         t = THEMES[theme]
         idx = cookie_idx % len(COOKIE_SPECS) if cookie_idx is not None else random.randrange(len(COOKIE_SPECS))
         shape = cookie_path(*COOKIE_SPECS[idx], cx=35.0, cy=32.5)
-        spin_cls = "" if still else ' class="cookie-spin"'
-        badge = f'<path{spin_cls} d="{shape}" fill="{t["cookie"]}" fill-opacity="{t["cookie_opacity"]}"/>'
+        anim = "" if still else '<animateTransform attributeName="transform" type="rotate" from="0 35 32.5" to="360 35 32.5" dur="24s" repeatCount="indefinite"/>'
+        badge = f'<path d="{shape}" fill="{t["cookie"]}" fill-opacity="{t["cookie_opacity"]}">{anim}</path>'
         heading = badge + icon(26.5, 24, symbol, 17) + heading
     return f"""<g transform="translate({x} {y})">
     <rect class="surface" x=".75" y=".75" width="{width - 1.5}" height="{height - 1.5}" rx="20"/>
@@ -487,17 +487,17 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=
                  for index, line in enumerate(artist_lines))
     cover_idx = COVER_COOKIES.index(cover_shape) if cover_shape in COVER_COOKIES else random.randrange(len(COVER_SPECS))
     abs_shape = cookie_path(*COVER_SPECS[cover_idx], cx=cx, cy=cy)
-    spin_cls = "" if still else ' class="cookie-spin"'
+    anim = "" if still else f'<animateTransform attributeName="transform" type="rotate" from="0 {cx} {cy}" to="360 {cx} {cy}" dur="24s" repeatCount="indefinite"/>'
     if cover:
         parts.append(f'<defs>{t["cover_filter"]}</defs>'
-                     f'<clipPath id="cover"><path{spin_cls} d="{abs_shape}"/></clipPath>'
+                     f'<clipPath id="cover"><path d="{abs_shape}">{anim}</path></clipPath>'
                      f'<image x="{cx - 58}" y="{cy - 58}" width="116" height="116" preserveAspectRatio="xMidYMid slice" href="{cover}" clip-path="url(#cover)" filter="url(#cover-tint)"/>')
     else:
-        parts.append(f'<path{spin_cls} d="{abs_shape}" fill="{t["disc_bg"]}"/>'
+        parts.append(f'<path d="{abs_shape}" fill="{t["disc_bg"]}">{anim}</path>'
                      f'<circle cx="{cx}" cy="{cy}" r="34" fill="none" stroke="{t["disc_groove"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="15" fill="{t["disc_label"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="4" fill="{t["disc_hole"]}"/>')
-    parts.append(f'<path{spin_cls} d="{abs_shape}" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/>')
+    parts.append(f'<path d="{abs_shape}" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22">{anim}</path>')
     if len(rows) > 1:
         previous, singer, _, _ = rows[1]
         text = fit_lines(f"{previous} · {singer}", width - 132, 14, 1)[0]
@@ -547,9 +547,7 @@ def theme_styles(theme):
     .previous,.previous-track {{font-size:14px;fill:{t["previous"]}}}
     .previous-track {{fill:{t["previous_track"]}}}
     @keyframes wave-slide {{from {{transform:translateX(0)}} to {{transform:translateX(-18px)}}}}
-    @keyframes cookie-spin {{from {{transform:rotate(0deg)}} to {{transform:rotate(360deg)}}}}
     .wave-anim {{animation:wave-slide 1.8s linear infinite}}
-    .cookie-spin {{transform-box:fill-box;transform-origin:center;animation:cookie-spin 24s linear infinite}}
 """
 
 
