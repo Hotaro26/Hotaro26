@@ -333,39 +333,42 @@ def wavy_divider_svg(clip_id, x1, x2, y, divider_color, divider_opacity, still):
     )
 
 
-def cookie_path(sides, radius=16.5, amp=0.12, phase=0.0):
+def cookie_path(sides, radius=16.5, amp=0.12, phase=0.0, cx=0.0, cy=0.0):
     steps = 72
     pts = []
     for i in range(steps):
         theta = (i / steps) * 2 * math.pi
         r = radius * (1.0 + amp * math.cos(sides * (theta + phase)))
-        pts.append(f"{r * math.cos(theta):.2f},{r * math.sin(theta):.2f}")
+        pts.append(f"{cx + r * math.cos(theta):.2f},{cy + r * math.sin(theta):.2f}")
     return "M" + "L".join(pts) + "Z"
 
 
-COOKIES = (
-    cookie_path(8, 16.5, 0.16, 0.0),           # Sunny
-    cookie_path(4, 16.2, 0.14, math.pi / 4),   # 4-sided cookie
-    cookie_path(6, 16.2, 0.11, 0.0),           # 6-sided cookie
-    cookie_path(7, 16.2, 0.10, -math.pi / 14), # 7-sided cookie
-    cookie_path(9, 16.2, 0.09, 0.0),           # 9-sided cookie
+COOKIE_SPECS = (
+    (8, 16.5, 0.16, 0.0),           # Sunny
+    (4, 16.2, 0.14, math.pi / 4),   # 4-sided cookie
+    (6, 16.2, 0.11, 0.0),           # 6-sided cookie
+    (7, 16.2, 0.10, -math.pi / 14), # 7-sided cookie
+    (9, 16.2, 0.09, 0.0),           # 9-sided cookie
 )
-COVER_COOKIES = (
-    cookie_path(8, 46.0, 0.14, 0.0),           # Sunny
-    cookie_path(4, 46.0, 0.12, math.pi / 4),   # 4-sided cookie
-    cookie_path(6, 46.0, 0.10, 0.0),           # 6-sided cookie
-    cookie_path(7, 46.0, 0.09, -math.pi / 14), # 7-sided cookie
-    cookie_path(9, 46.0, 0.08, 0.0),           # 9-sided cookie
+COVER_SPECS = (
+    (8, 46.0, 0.14, 0.0),           # Sunny
+    (4, 46.0, 0.12, math.pi / 4),   # 4-sided cookie
+    (6, 46.0, 0.10, 0.0),           # 6-sided cookie
+    (7, 46.0, 0.09, -math.pi / 14), # 7-sided cookie
+    (9, 46.0, 0.08, 0.0),           # 9-sided cookie
 )
+COOKIES = tuple(cookie_path(*s) for s in COOKIE_SPECS)
+COVER_COOKIES = tuple(cookie_path(*s) for s in COVER_SPECS)
 
 
 def panel(x, y, width, height, title, body, symbol=None, heading_class="heading", theme="dark", cookie_idx=None, still=False):
     heading = label(60 if symbol else 24, 40, title, heading_class)
     if symbol:
         t = THEMES[theme]
-        shape = COOKIES[cookie_idx % len(COOKIES)] if cookie_idx is not None else random.choice(COOKIES)
+        idx = cookie_idx % len(COOKIE_SPECS) if cookie_idx is not None else random.randrange(len(COOKIE_SPECS))
+        shape = cookie_path(*COOKIE_SPECS[idx], cx=35.0, cy=32.5)
         spin_cls = "" if still else ' class="cookie-spin"'
-        badge = f'<g transform="translate(35 32.5)"><path{spin_cls} d="{shape}" fill="{t["cookie"]}" fill-opacity="{t["cookie_opacity"]}"/></g>'
+        badge = f'<path{spin_cls} d="{shape}" fill="{t["cookie"]}" fill-opacity="{t["cookie_opacity"]}"/>'
         heading = badge + icon(26.5, 24, symbol, 17) + heading
     return f"""<g transform="translate({x} {y})">
     <rect class="surface" x=".75" y=".75" width="{width - 1.5}" height="{height - 1.5}" rx="20"/>
@@ -482,18 +485,19 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=
     top += len(title_lines) * 28 + 7
     parts.extend(label(24, top + 15 + index * 19, line, "artist")
                  for index, line in enumerate(artist_lines))
-    shape = cover_shape or random.choice(COVER_COOKIES)
+    cover_idx = COVER_COOKIES.index(cover_shape) if cover_shape in COVER_COOKIES else random.randrange(len(COVER_SPECS))
+    abs_shape = cookie_path(*COVER_SPECS[cover_idx], cx=cx, cy=cy)
     spin_cls = "" if still else ' class="cookie-spin"'
     if cover:
         parts.append(f'<defs>{t["cover_filter"]}</defs>'
-                     f'<clipPath id="cover"><g transform="translate({cx} {cy})"><path{spin_cls} d="{shape}"/></g></clipPath>'
+                     f'<clipPath id="cover"><path{spin_cls} d="{abs_shape}"/></clipPath>'
                      f'<image x="{cx - 58}" y="{cy - 58}" width="116" height="116" preserveAspectRatio="xMidYMid slice" href="{cover}" clip-path="url(#cover)" filter="url(#cover-tint)"/>')
     else:
-        parts.append(f'<g transform="translate({cx} {cy})"><path{spin_cls} d="{shape}" fill="{t["disc_bg"]}"/></g>'
+        parts.append(f'<path{spin_cls} d="{abs_shape}" fill="{t["disc_bg"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="34" fill="none" stroke="{t["disc_groove"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="15" fill="{t["disc_label"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="4" fill="{t["disc_hole"]}"/>')
-    parts.append(f'<g transform="translate({cx} {cy})"><path{spin_cls} d="{shape}" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/></g>')
+    parts.append(f'<path{spin_cls} d="{abs_shape}" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/>')
     if len(rows) > 1:
         previous, singer, _, _ = rows[1]
         text = fit_lines(f"{previous} · {singer}", width - 132, 14, 1)[0]
@@ -545,7 +549,7 @@ def theme_styles(theme):
     @keyframes wave-slide {{from {{transform:translateX(0)}} to {{transform:translateX(-18px)}}}}
     @keyframes cookie-spin {{from {{transform:rotate(0deg)}} to {{transform:rotate(360deg)}}}}
     .wave-anim {{animation:wave-slide 1.8s linear infinite}}
-    .cookie-spin {{animation:cookie-spin 24s linear infinite}}
+    .cookie-spin {{transform-box:fill-box;transform-origin:center;animation:cookie-spin 24s linear infinite}}
 """
 
 
