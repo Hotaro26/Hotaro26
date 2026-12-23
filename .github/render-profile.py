@@ -516,7 +516,7 @@ def save_scene(target, scene):
 def waifu_panel(waifu_href):
     if not waifu_href:
         return ""
-    return f'<image x="828" y="32" width="340" height="400" preserveAspectRatio="xMidYMid meet" href="{waifu_href}"/>'
+    return f'<image x="828" y="48" width="340" height="400" preserveAspectRatio="xMidYMax meet" href="{waifu_href}"/>'
 
 
 def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme, waifu_href=""):
