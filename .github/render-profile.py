@@ -314,6 +314,13 @@ COOKIES = (
     cookie_path(7, 16.2, 0.10, -math.pi / 14), # 7-sided cookie
     cookie_path(9, 16.2, 0.09, 0.0),           # 9-sided cookie
 )
+COVER_COOKIES = (
+    cookie_path(8, 49.0, 0.14, 0.0),           # Sunny
+    cookie_path(4, 49.0, 0.12, math.pi / 4),   # 4-sided cookie
+    cookie_path(6, 49.0, 0.10, 0.0),           # 6-sided cookie
+    cookie_path(7, 49.0, 0.09, -math.pi / 14), # 7-sided cookie
+    cookie_path(9, 49.0, 0.08, 0.0),           # 9-sided cookie
+)
 
 
 def panel(x, y, width, height, title, body, symbol=None, heading_class="heading", theme="dark", cookie_idx=None):
@@ -424,7 +431,7 @@ def fit_lines(value, width, size, limit=2):
     return lines or [""]
 
 
-def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None):
+def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None, cover_shape=None):
     t = THEMES[theme]
     title, _, _, _ = rows[0]
     cover, artist = artwork
@@ -438,15 +445,16 @@ def listen_card(x, y, width, rows, artwork, theme, cookie_idx=None):
     top += len(title_lines) * 28 + 7
     parts.extend(label(24, top + 15 + index * 19, line, "artist")
                  for index, line in enumerate(artist_lines))
+    shape = cover_shape or random.choice(COVER_COOKIES)
     if cover:
-        parts.append(f'<clipPath id="cover"><circle cx="{cx}" cy="{cy}" r="50"/></clipPath>'
+        parts.append(f'<clipPath id="cover"><path d="{shape}" transform="translate({cx} {cy})"/></clipPath>'
                      f'<image x="{cx - 50}" y="{cy - 50}" width="100" height="100" href="{cover}" clip-path="url(#cover)"/>')
     else:
-        parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="{t["disc_bg"]}"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="36" fill="none" stroke="{t["disc_groove"]}"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="16" fill="{t["disc_label"]}"/>'
+        parts.append(f'<path d="{shape}" transform="translate({cx} {cy})" fill="{t["disc_bg"]}"/>'
+                     f'<circle cx="{cx}" cy="{cy}" r="34" fill="none" stroke="{t["disc_groove"]}"/>'
+                     f'<circle cx="{cx}" cy="{cy}" r="15" fill="{t["disc_label"]}"/>'
                      f'<circle cx="{cx}" cy="{cy}" r="4" fill="{t["disc_hole"]}"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/>')
+    parts.append(f'<path d="{shape}" transform="translate({cx} {cy})" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/>')
     if len(rows) > 1:
         previous, singer, _, _ = rows[1]
         text = fit_lines(f"{previous} · {singer}", width - 132, 14, 1)[0]
@@ -498,9 +506,9 @@ def theme_styles(theme):
 """
 
 
-def music_panel(tracks, artwork, compact, theme, cookie_idx=None):
+def music_panel(tracks, artwork, compact, theme, cookie_idx=None, cover_shape=None):
     layout = (16, 836, 432) if compact else (828, 448, 340)
-    return MUSIC_START + listen_card(*layout, tracks, artwork, theme, cookie_idx) + MUSIC_END
+    return MUSIC_START + listen_card(*layout, tracks, artwork, theme, cookie_idx, cover_shape) + MUSIC_END
 
 
 MUSIC_START = "<!-- Last.fm -->"
@@ -522,16 +530,28 @@ def refresh_music(output, tracks):
 
     artist = tracks[0][1]
     for _, current, _, compact, theme in scenes.values():
-        image = ET.fromstring(current).find("image")
+        group = ET.fromstring(current)
+        image = group.find("image")
         cover = image.get("href", "") if image is not None else ""
-        if music_panel(tracks, (cover, artist), compact, theme) != MUSIC_START + current + MUSIC_END:
+        clip_path = group.find("./clipPath/path")
+        existing_shape = clip_path.get("d") if clip_path is not None else None
+        if existing_shape is None:
+            # Fallback if previous render had no cover
+            paths = group.findall("path")
+            existing_shape = paths[-1].get("d") if paths else None
+        header_path = group.find("path")
+        header_d = header_path.get("d") if header_path is not None else None
+        cookie_idx = COOKIES.index(header_d) if header_d in COOKIES else None
+        if music_panel(tracks, (cover, artist), compact, theme, cookie_idx, existing_shape) != MUSIC_START + current + MUSIC_END:
             break
     else:
         return
 
     artwork = track_artwork(*tracks[0])
+    new_cover_shape = random.choice(COVER_COOKIES)
+    new_cookie_idx = random.randrange(len(COOKIES))
     for target, (before, _, after, compact, theme) in scenes.items():
-        save_scene(target, before + music_panel(tracks, artwork, compact, theme) + after)
+        save_scene(target, before + music_panel(tracks, artwork, compact, theme, new_cookie_idx, new_cover_shape) + after)
 
 
 def save_scene(target, scene):
@@ -546,7 +566,7 @@ def waifu_panel(waifu_href):
     return f'<image x="828" y="48" width="340" height="400" preserveAspectRatio="xMidYMax meet" href="{waifu_href}"/>'
 
 
-def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme, waifu_href="", cookie_picks=()):
+def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme, waifu_href="", cookie_picks=(), cover_shape=None):
     t = THEMES[theme]
     c_snake, c_lang, c_stat, c_music = cookie_picks or (None, None, None, None)
     if compact:
@@ -556,7 +576,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
             snake_card(16, 208, 432, 152, snake, still, theme, c_snake),
             language_card(16, 372, 432, languages, theme, c_lang),
             stat_card(16, 604, 432, stats, theme, c_stat),
-            music_panel(tracks, artwork, compact, theme, c_music),
+            music_panel(tracks, artwork, compact, theme, c_music, cover_shape),
         )
     else:
         width, height = 1200, 700
@@ -566,7 +586,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
             waifu_panel(waifu_href),
             language_card(32, 448, 412, languages, theme, c_lang),
             stat_card(460, 448, 352, stats, theme, c_stat),
-            music_panel(tracks, artwork, compact, theme, c_music),
+            music_panel(tracks, artwork, compact, theme, c_music, cover_shape),
         )
 
     return f"""<svg xmlns="{SVG}" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
@@ -606,6 +626,7 @@ def main():
     flavour = random.choices(FLAVOURS, weights=FLAVOUR_WEIGHTS, k=1)[0] if args.flavour == "auto" else args.flavour
     waifu = random.choice(WAIFUS) if args.waifu == "auto" else args.waifu
     cookie_picks = tuple(random.randrange(len(COOKIES)) for _ in range(4))
+    cover_shape = random.choice(COVER_COOKIES)
     print(f"Rendering dashboard with ASCII flavour: {flavour}, waifu: {waifu}")
 
     stats, languages = fetch_github_data(args.github)
@@ -629,7 +650,7 @@ def main():
             for compact in (False, True):
                 size_suffix = "-compact" if compact else ""
                 scene = dashboard(stats, languages, tracks, artwork, args.snake, args.github,
-                                  backdrop, font, compact, still, theme, waifu_href, cookie_picks)
+                                  backdrop, font, compact, still, theme, waifu_href, cookie_picks, cover_shape)
                 target = args.output / f"dashboard{theme_suffix}{size_suffix}{motion_suffix}.svg"
                 save_scene(target, scene)
 
