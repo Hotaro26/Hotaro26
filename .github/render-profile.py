@@ -15,7 +15,64 @@ from xml.etree import ElementTree as ET
 
 SVG = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG)
-PALETTE = ("#18181b", "#3f3f46", "#71717a", "#a1a1aa", "#f4f4f5")
+THEMES = {
+    "dark": {
+        "bg": "#09090b",
+        "scrim": "#000000",
+        "scrim_opacity": ".22",
+        "surface": "#0d0e11",
+        "surface_opacity": ".90",
+        "border": "#a1a1aa",
+        "border_opacity": ".20",
+        "divider": "#a1a1aa",
+        "divider_opacity": ".18",
+        "icon": "#d4d4d8",
+        "text": "#f4f4f5",
+        "body": "#e4e4e7",
+        "muted": "#a1a1aa",
+        "language": "#d4d4d8",
+        "metric": "#f4f4f5",
+        "previous": "#71717a",
+        "previous_track": "#d4d4d8",
+        "disc_ring": "#ffffff",
+        "disc_bg": "#18181b",
+        "disc_groove": "#3f3f46",
+        "disc_label": "#71717a",
+        "disc_hole": "#09090b",
+        "snake_head": "#ffffff",
+        "palette": ("#18181b", "#3f3f46", "#71717a", "#a1a1aa", "#f4f4f5"),
+        "lang_colors": ("#f4f4f5", "#b4b4bd", "#82828c", "#5a5a64", "#d4d4d8", "#3f3f46"),
+        "backdrop_prefix": "ascii-water",
+    },
+    "light": {
+        "bg": "#f4f4f5",
+        "scrim": "#ffffff",
+        "scrim_opacity": ".20",
+        "surface": "#ffffff",
+        "surface_opacity": ".88",
+        "border": "#a1a1aa",
+        "border_opacity": ".45",
+        "divider": "#71717a",
+        "divider_opacity": ".22",
+        "icon": "#3f3f46",
+        "text": "#18181b",
+        "body": "#27272a",
+        "muted": "#71717a",
+        "language": "#27272a",
+        "metric": "#18181b",
+        "previous": "#71717a",
+        "previous_track": "#27272a",
+        "disc_ring": "#18181b",
+        "disc_bg": "#e4e4e7",
+        "disc_groove": "#a1a1aa",
+        "disc_label": "#71717a",
+        "disc_hole": "#f4f4f5",
+        "snake_head": "#09090b",
+        "palette": ("#e4e4e7", "#a1a1aa", "#71717a", "#3f3f46", "#18181b"),
+        "lang_colors": ("#18181b", "#52525b", "#71717a", "#a1a1aa", "#3f3f46", "#d4d4d8"),
+        "backdrop_prefix": "ascii-water-light",
+    },
+}
 CALENDAR = "M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM8 3v4m8-4v4M3 10h18M8 14h1m3 0h1m3 0h1M8 17h1m3 0h1"
 CODE = "m7 6-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"
 ACTIVITY = "M2 12h5l3-9 4 18 3-9h5"
@@ -245,7 +302,8 @@ def panel(x, y, width, height, title, body, symbol=None, heading_class="heading"
   </g>"""
 
 
-def profile_card(x, y, width, user):
+def profile_card(x, y, width, user, theme):
+    t = THEMES[theme]
     globe = "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C6 8 6 16 12 22C18 16 18 8 12 2Z"
     phone = "M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2ZM11 18h2"
     parts = [
@@ -253,7 +311,7 @@ def profile_card(x, y, width, user):
         label(24, 65, "17 y/o · arch btw!", "body"),
         icon(width - 106, 51, globe, 15),
         label(width - 24, 65, "aki101.in", "muted", "end"),
-        f'<path d="M24 82H{width - 24}" stroke="#a1a1aa" stroke-opacity=".18"/>',
+        f'<path d="M24 82H{width - 24}" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}"/>',
     ]
     rows = (
         (CODE, "Languages", "Kotlin · Python · TypeScript"),
@@ -278,8 +336,8 @@ def stat_card(x, y, width, rows):
     return panel(x, y, width, 220, "GitHub activity", parts, ACTIVITY)
 
 
-def language_card(x, y, width, rows):
-    colors = ("#f4f4f5", "#b4b4bd", "#82828c", "#5a5a64", "#d4d4d8", "#3f3f46")
+def language_card(x, y, width, rows, theme):
+    colors = THEMES[theme]["lang_colors"]
     total = sum(float(percent[:-1]) for _, percent in rows)
     if total <= 0 or len(rows) > len(colors):
         raise ValueError("Invalid language breakdown")
@@ -337,7 +395,8 @@ def fit_lines(value, width, size, limit=2):
     return lines or [""]
 
 
-def listen_card(x, y, width, rows, artwork):
+def listen_card(x, y, width, rows, artwork, theme):
+    t = THEMES[theme]
     title, _, _, _ = rows[0]
     cover, artist = artwork
     cx, cy = width - 74, 110
@@ -354,61 +413,65 @@ def listen_card(x, y, width, rows, artwork):
         parts.append(f'<clipPath id="cover"><circle cx="{cx}" cy="{cy}" r="50"/></clipPath>'
                      f'<image x="{cx - 50}" y="{cy - 50}" width="100" height="100" href="{cover}" clip-path="url(#cover)"/>')
     else:
-        parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="#18181b"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="36" fill="none" stroke="#3f3f46"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="16" fill="#71717a"/>'
-                     f'<circle cx="{cx}" cy="{cy}" r="4" fill="#09090b"/>')
-    parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="none" stroke="#fff" stroke-opacity=".22"/>')
+        parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="{t["disc_bg"]}"/>'
+                     f'<circle cx="{cx}" cy="{cy}" r="36" fill="none" stroke="{t["disc_groove"]}"/>'
+                     f'<circle cx="{cx}" cy="{cy}" r="16" fill="{t["disc_label"]}"/>'
+                     f'<circle cx="{cx}" cy="{cy}" r="4" fill="{t["disc_hole"]}"/>')
+    parts.append(f'<circle cx="{cx}" cy="{cy}" r="50" fill="none" stroke="{t["disc_ring"]}" stroke-opacity=".22"/>')
     if len(rows) > 1:
         previous, singer, _, _ = rows[1]
         text = fit_lines(f"{previous} · {singer}", width - 132, 14, 1)[0]
-        parts.append(f'<path d="M24 176H{width - 24}" stroke="#a1a1aa" stroke-opacity=".18"/>')
+        parts.append(f'<path d="M24 176H{width - 24}" stroke="{t["divider"]}" stroke-opacity="{t["divider_opacity"]}"/>')
         parts.append(label(24, 201, "Previous", "previous"))
         parts.append(label(101, 201, text, "previous-track"))
     return panel(x, y, width, 220, "Last played", parts, HEADPHONES, heading_class="music-label")
 
 
-def snake_card(x, y, width, height, source, still):
+def snake_card(x, y, width, height, source, still, theme):
+    t = THEMES[theme]
+    palette = t["palette"]
     snake = ET.parse(source).getroot()
     style = snake.find(f"{{{SVG}}}style")
     if style is None or not style.text:
         raise ValueError("Snake artwork missing its animation")
-    colors = {"cb": "transparent", "cs": "#ffffff", "ce": PALETTE[0]}
-    colors.update({f"c{index}": color for index, color in enumerate(PALETTE)})
-    theme = ";".join(f"--{name}:{color}" for name, color in colors.items())
+    colors = {"cb": "transparent", "cs": t["snake_head"], "ce": palette[0]}
+    colors.update({f"c{index}": color for index, color in enumerate(palette)})
+    theme_vars = ";".join(f"--{name}:{color}" for name, color in colors.items())
     style.text = re.sub(r":root\{[^}]*\}", "", style.text, count=1)
     if still:
         style.text += ".c,.s,.u{animation:none!important}"
     snake.attrib.update(x="24", y="58", width=str(width - 48), height=str(height - 74),
                         viewBox="0 -16 848 176", preserveAspectRatio="none",
-                        overflow="visible", style=theme)
+                        overflow="visible", style=theme_vars)
     return panel(x, y, width, height, "Contribution snake",
                  [ET.tostring(snake, encoding="unicode")], CALENDAR)
 
 
-STYLES = """
-    text {font-family:Aspekta,system-ui,sans-serif;font-weight:450;fill:#f4f4f5}
-    .surface {fill:#0d0e11;fill-opacity:.90;stroke:#a1a1aa;stroke-opacity:.20;stroke-width:1.5}
-    .icon {fill:none;stroke:#d4d4d8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-    .profile-name {font-size:22px;font-weight:600;letter-spacing:-.4px}
-    .heading {font-size:20px;font-weight:600;letter-spacing:-.3px}
-    .music-label {font-size:17px;font-weight:500;opacity:.76}
-    .body {font-size:16px;fill:#e4e4e7}
-    .profile-value {font-size:15px;fill:#e4e4e7}
-    .muted,.artist {font-size:15px;fill:#a1a1aa}
-    .language {font-size:15px;fill:#d4d4d8}
-    .metric,.share {font-weight:600;font-variant-numeric:tabular-nums}
-    .metric {font-size:17px;fill:#f4f4f5}
-    .share {font-size:15px}
-    .track {font-size:25px;font-weight:550;letter-spacing:-.5px}
-    .previous,.previous-track {font-size:14px;fill:#71717a}
-    .previous-track {fill:#d4d4d8}
+def theme_styles(theme):
+    t = THEMES[theme]
+    return f"""
+    text {{font-family:Aspekta,system-ui,sans-serif;font-weight:450;fill:{t["text"]}}}
+    .surface {{fill:{t["surface"]};fill-opacity:{t["surface_opacity"]};stroke:{t["border"]};stroke-opacity:{t["border_opacity"]};stroke-width:1.5}}
+    .icon {{fill:none;stroke:{t["icon"]};stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}}
+    .profile-name {{font-size:22px;font-weight:600;letter-spacing:-.4px}}
+    .heading {{font-size:20px;font-weight:600;letter-spacing:-.3px}}
+    .music-label {{font-size:17px;font-weight:500;opacity:.76}}
+    .body {{font-size:16px;fill:{t["body"]}}}
+    .profile-value {{font-size:15px;fill:{t["body"]}}}
+    .muted,.artist {{font-size:15px;fill:{t["muted"]}}}
+    .language {{font-size:15px;fill:{t["language"]}}}
+    .metric,.share {{font-weight:600;font-variant-numeric:tabular-nums}}
+    .metric {{font-size:17px;fill:{t["metric"]}}}
+    .share {{font-size:15px}}
+    .track {{font-size:25px;font-weight:550;letter-spacing:-.5px}}
+    .previous,.previous-track {{font-size:14px;fill:{t["previous"]}}}
+    .previous-track {{fill:{t["previous_track"]}}}
 """
 
 
-def music_panel(tracks, artwork, compact):
+def music_panel(tracks, artwork, compact, theme):
     layout = (16, 836, 432) if compact else (828, 448, 340)
-    return MUSIC_START + listen_card(*layout, tracks, artwork) + MUSIC_END
+    return MUSIC_START + listen_card(*layout, tracks, artwork, theme) + MUSIC_END
 
 
 MUSIC_START = "<!-- Last.fm -->"
@@ -417,27 +480,29 @@ MUSIC_END = "<!-- /Last.fm -->"
 
 def refresh_music(output, tracks):
     scenes = {}
-    for size in ("", "-compact"):
-        for motion in ("", "-still"):
-            target = output / f"dashboard{size}{motion}.svg"
-            before, start, rest = target.read_text(encoding="utf-8").partition(MUSIC_START)
-            current, end, after = rest.partition(MUSIC_END)
-            if not start or not end:
-                raise ValueError(f"Missing music panel in {target}. Run a full refresh first.")
-            scenes[target] = (before, current, after, bool(size))
+    for theme in ("dark", "light"):
+        theme_suffix = "-light" if theme == "light" else ""
+        for size in ("", "-compact"):
+            for motion in ("", "-still"):
+                target = output / f"dashboard{theme_suffix}{size}{motion}.svg"
+                before, start, rest = target.read_text(encoding="utf-8").partition(MUSIC_START)
+                current, end, after = rest.partition(MUSIC_END)
+                if not start or not end:
+                    raise ValueError(f"Missing music panel in {target}. Run a full refresh first.")
+                scenes[target] = (before, current, after, bool(size), theme)
 
     artist = tracks[0][1]
-    for _, current, _, compact in scenes.values():
+    for _, current, _, compact, theme in scenes.values():
         image = ET.fromstring(current).find("image")
         cover = image.get("href", "") if image is not None else ""
-        if music_panel(tracks, (cover, artist), compact) != MUSIC_START + current + MUSIC_END:
+        if music_panel(tracks, (cover, artist), compact, theme) != MUSIC_START + current + MUSIC_END:
             break
     else:
         return
 
     artwork = track_artwork(*tracks[0])
-    for target, (before, _, after, compact) in scenes.items():
-        save_scene(target, before + music_panel(tracks, artwork, compact) + after)
+    for target, (before, _, after, compact, theme) in scenes.items():
+        save_scene(target, before + music_panel(tracks, artwork, compact, theme) + after)
 
 
 def save_scene(target, scene):
@@ -446,32 +511,33 @@ def save_scene(target, scene):
     staged.replace(target)
 
 
-def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still):
+def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme):
+    t = THEMES[theme]
     if compact:
         width, height = 464, 1072
         panels = (
-            profile_card(16, 16, 432, user),
-            snake_card(16, 208, 432, 152, snake, still),
-            language_card(16, 372, 432, languages),
+            profile_card(16, 16, 432, user, theme),
+            snake_card(16, 208, 432, 152, snake, still, theme),
+            language_card(16, 372, 432, languages, theme),
             stat_card(16, 604, 432, stats),
-            music_panel(tracks, artwork, compact),
+            music_panel(tracks, artwork, compact, theme),
         )
     else:
         width, height = 1200, 700
         panels = (
-            profile_card(32, 32, 412, user),
-            snake_card(32, 228, 780, 204, snake, still),
-            language_card(32, 448, 412, languages),
+            profile_card(32, 32, 412, user, theme),
+            snake_card(32, 228, 780, 204, snake, still, theme),
+            language_card(32, 448, 412, languages, theme),
             stat_card(460, 448, 352, stats),
-            music_panel(tracks, artwork, compact),
+            music_panel(tracks, artwork, compact, theme),
         )
 
     return f"""<svg xmlns="{SVG}" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="title">
   <title id="title">hotaro’s profile, GitHub activity, top languages and recent listens over monochrome ASCII.</title>
-  <style>{font}{STYLES}</style>
-  <rect width="{width}" height="{height}" fill="#09090b"/>
+  <style>{font}{theme_styles(theme)}</style>
+  <rect width="{width}" height="{height}" fill="{t["bg"]}"/>
   <image width="{width}" height="{height}" preserveAspectRatio="xMidYMid slice" href="{backdrop}"/>
-  <rect width="{width}" height="{height}" fill="#000000" fill-opacity=".22"/>
+  <rect width="{width}" height="{height}" fill="{t["scrim"]}" fill-opacity="{t["scrim_opacity"]}"/>
   {''.join(panels)}
 </svg>
 """
@@ -500,16 +566,19 @@ def main():
     font = (font_dir / "font.css").read_text(encoding="utf-8").replace(
         "AspektaVF.woff2", f"data:font/woff2;base64,{font_data}")
     args.output.mkdir(parents=True, exist_ok=True)
-    for still in (False, True):
-        motion_suffix = "-still" if still else ""
-        water = args.art / f"ascii-water{motion_suffix}.webp"
-        backdrop = "data:image/webp;base64," + b64encode(water.read_bytes()).decode("ascii")
-        for compact in (False, True):
-            size_suffix = "-compact" if compact else ""
-            scene = dashboard(stats, languages, tracks, artwork, args.snake, args.github,
-                              backdrop, font, compact, still)
-            target = args.output / f"dashboard{size_suffix}{motion_suffix}.svg"
-            save_scene(target, scene)
+    for theme in ("dark", "light"):
+        theme_suffix = "-light" if theme == "light" else ""
+        prefix = THEMES[theme]["backdrop_prefix"]
+        for still in (False, True):
+            motion_suffix = "-still" if still else ""
+            water = args.art / f"{prefix}{motion_suffix}.webp"
+            backdrop = "data:image/webp;base64," + b64encode(water.read_bytes()).decode("ascii")
+            for compact in (False, True):
+                size_suffix = "-compact" if compact else ""
+                scene = dashboard(stats, languages, tracks, artwork, args.snake, args.github,
+                                  backdrop, font, compact, still, theme)
+                target = args.output / f"dashboard{theme_suffix}{size_suffix}{motion_suffix}.svg"
+                save_scene(target, scene)
 
 
 if __name__ == "__main__":

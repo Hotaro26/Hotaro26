@@ -7,6 +7,10 @@
   <br />
   -->
   <picture>
+    <source media="(prefers-color-scheme: light) and (max-width: 700px) and (prefers-reduced-motion: reduce)" srcset="./assets/dashboard-light-compact-still.svg" />
+    <source media="(prefers-color-scheme: light) and (prefers-reduced-motion: reduce)" srcset="./assets/dashboard-light-still.svg" />
+    <source media="(prefers-color-scheme: light) and (max-width: 700px)" srcset="./assets/dashboard-light-compact.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./assets/dashboard-light.svg" />
     <source media="(max-width: 700px) and (prefers-reduced-motion: reduce)" srcset="./assets/dashboard-compact-still.svg" />
     <source media="(prefers-reduced-motion: reduce)" srcset="./assets/dashboard-still.svg" />
     <source media="(max-width: 700px)" srcset="./assets/dashboard-compact.svg" />
