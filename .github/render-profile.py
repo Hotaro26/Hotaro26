@@ -512,7 +512,13 @@ def save_scene(target, scene):
     staged.replace(target)
 
 
-def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme):
+def waifu_panel(waifu_href):
+    if not waifu_href:
+        return ""
+    return f'<image x="828" y="32" width="340" height="400" preserveAspectRatio="xMidYMid meet" href="{waifu_href}"/>'
+
+
+def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, compact, still, theme, waifu_href=""):
     t = THEMES[theme]
     if compact:
         width, height = 464, 1072
@@ -528,6 +534,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
         panels = (
             profile_card(32, 32, 412, user, theme),
             snake_card(32, 228, 780, 204, snake, still, theme),
+            waifu_panel(waifu_href),
             language_card(32, 448, 412, languages, theme),
             stat_card(460, 448, 352, stats),
             music_panel(tracks, artwork, compact, theme),
@@ -545,6 +552,7 @@ def dashboard(stats, languages, tracks, artwork, snake, user, backdrop, font, co
 
 
 FLAVOURS = ("water", "rain", "topo", "stars", "moire", "matrix")
+WAIFUS = ("waifu-1", "waifu-2", "waifu-3")
 
 
 def main():
@@ -552,6 +560,7 @@ def main():
     parser.add_argument("--github", default="Hotaro26")
     parser.add_argument("--lastfm", default="hotaro344")
     parser.add_argument("--flavour", default="auto", choices=("auto", *FLAVOURS))
+    parser.add_argument("--waifu", default="auto", choices=("auto", "none", *WAIFUS))
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--snake", type=Path)
     mode.add_argument("--music-only", action="store_true")
@@ -565,7 +574,8 @@ def main():
         return
 
     flavour = random.choice(FLAVOURS) if args.flavour == "auto" else args.flavour
-    print(f"Rendering dashboard with ASCII flavour: {flavour}")
+    waifu = random.choice(WAIFUS) if args.waifu == "auto" else args.waifu
+    print(f"Rendering dashboard with ASCII flavour: {flavour}, waifu: {waifu}")
 
     stats, languages = fetch_github_data(args.github)
     artwork = track_artwork(*tracks[0])
@@ -577,6 +587,10 @@ def main():
     for theme in ("dark", "light"):
         theme_suffix = "-light" if theme == "light" else ""
         prefix = f"ascii-{flavour}{theme_suffix}"
+        waifu_href = ""
+        if waifu != "none":
+            waifu_path = args.art / "waifu" / f"{waifu}{theme_suffix}.webp"
+            waifu_href = "data:image/webp;base64," + b64encode(waifu_path.read_bytes()).decode("ascii")
         for still in (False, True):
             motion_suffix = "-still" if still else ""
             water = args.art / f"{prefix}{motion_suffix}.webp"
@@ -584,7 +598,7 @@ def main():
             for compact in (False, True):
                 size_suffix = "-compact" if compact else ""
                 scene = dashboard(stats, languages, tracks, artwork, args.snake, args.github,
-                                  backdrop, font, compact, still, theme)
+                                  backdrop, font, compact, still, theme, waifu_href)
                 target = args.output / f"dashboard{theme_suffix}{size_suffix}{motion_suffix}.svg"
                 save_scene(target, scene)
 
